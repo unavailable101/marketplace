@@ -1,0 +1,265 @@
+.sell-shell {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+  padding: 28px clamp(16px, 3vw, 48px) 64px;
+  color: #18212c;
+  overflow-wrap: anywhere;
+}
+.sell-shell h1 {
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.032em;
+  margin: 0 0 24px;
+}
+.sell-shell h2 {
+  font-size: 19px;
+  font-weight: 650;
+  line-height: 1.3;
+  margin: 0;
+}
+.sell-shell h3 {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 1.2;
+  margin: 16px 0 4px;
+}
+.sell-back,
+.sell-meta,
+.sell-email,
+.sell-success {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.sell-back {
+  width: fit-content;
+  margin-bottom: 24px;
+  font-size: 14px;
+  color: #465462;
+  text-decoration: none;
+}
+.sell-back:hover,
+.sell-email:hover,
+.sell-category:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.sell-columns,
+.sell-detail {
+  display: grid;
+  align-items: start;
+  gap: 24px;
+}
+.sell-columns {
+  grid-template-columns: minmax(280px, 0.85fr) minmax(0, 1.15fr);
+}
+.sell-panel,
+.sell-info,
+.sell-type {
+  background: white;
+  border: 1px solid #d7dee6;
+  border-radius: 12px;
+  padding: 24px;
+}
+.sell-form {
+  display: grid;
+  gap: 16px;
+}
+.sell-form label {
+  font-size: 14px;
+  font-weight: 600;
+}
+.sell-form :is(input:not([type="file"]), textarea, select) {
+  display: block;
+  width: 100%;
+  margin-top: 6px;
+  font: inherit;
+  font-weight: 400;
+  background: #fff;
+  padding: 10px 12px;
+  border: 1px solid #9aa7b4;
+  border-radius: 8px;
+  color: #18212c;
+}
+.sell-form textarea {
+  resize: vertical;
+}
+.sell-form small,
+.sell-meta,
+.sell-date {
+  color: #52606e;
+  font-weight: 400;
+}
+.sell-form .sell-drop {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 24px 8px;
+  border: 1px dashed #8497ac;
+  background: #f6f8fb;
+  border-radius: 8px;
+  cursor: pointer;
+  text-align: center;
+}
+.sell-drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+.sell-drop:focus-within,
+.sell-drop.dragging {
+  outline: 2px solid #1877f2;
+  background: #eff6ff;
+}
+.sell-form small {
+  font-size: 12px;
+}
+.sell-media,
+.sell-detail-image {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #eaf0f5;
+  color: #8295a9;
+  border-radius: 8px;
+}
+.sell-media {
+  aspect-ratio: 4/3;
+  margin: 16px 0;
+}
+.sell-media img,
+.sell-detail-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.sell-preview {
+  position: sticky;
+  top: 84px;
+}
+.sell-preview p {
+  margin-top: 12px;
+}
+.sell-price {
+  font-weight: 650;
+  font-size: 24px;
+  line-height: 1.25;
+}
+.sell-meta {
+  margin-top: 8px;
+  font-size: 14px;
+}
+.sell-error {
+  color: #a62624;
+  font-size: 14px;
+}
+.sell-success {
+  padding: 12px 16px;
+  background: #ecf6ef;
+  color: #21613c;
+  border-radius: 8px;
+  margin-bottom: 16px;
+}
+.sell-detail {
+  grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr);
+}
+.sell-detail-image {
+  aspect-ratio: 1/1;
+}
+.sell-detail-image img {
+  min-height: 0;
+}
+.sell-info h1 {
+  margin: 8px 0;
+}
+.sell-info section,
+.sell-message {
+  border-top: 1px solid #d7dee6;
+  padding-top: 20px;
+  margin: 20px 0;
+}
+.sell-info section :is(p, a) {
+  margin-top: 8px;
+}
+.sell-category,
+.sell-email {
+  font-size: 14px;
+  color: #115db9;
+}
+.sell-date {
+  display: block;
+  margin-top: 6px;
+}
+.sell-description {
+  white-space: pre-wrap;
+  line-height: 1.55;
+}
+.sell-type {
+  display: flex;
+  max-width: 480px;
+  align-items: center;
+  gap: 16px;
+  text-decoration: none;
+  color: inherit;
+}
+.sell-type:hover {
+  border-color: #1877f2;
+  background: #f4f8ff;
+}
+.sell-type strong,
+.sell-type small {
+  display: block;
+}
+.sell-type small {
+  margin-top: 4px;
+  color: #52606e;
+}
+.sell-type > svg:last-child {
+  margin-left: auto;
+}
+.sell-symbol {
+  display: grid;
+  place-items: center;
+  background: #e7f1ff;
+  color: #1769c9;
+  width: 48px;
+  height: 48px;
+  border-radius: 12px;
+}
+.sell-spin {
+  animation: sell-rotate 1s linear infinite;
+}
+@keyframes sell-rotate {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (max-width: 760px) {
+  .sell-columns,
+  .sell-detail {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .sell-shell {
+    padding: 20px 16px 40px;
+  }
+  .sell-panel,
+  .sell-info {
+    padding: 20px;
+  }
+  .sell-preview {
+    position: static;
+  }
+  .sell-detail-image {
+    aspect-ratio: 4/3;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sell-spin {
+    animation: none;
+  }
+}

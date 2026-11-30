@@ -1,0 +1,1 @@
+Local buyers browse and search listings, view photos and details, and contact a seller by email-addressed message. Sellers publish a photo and item details without an account. The mockups in docs define the browse, create, and detail layouts. Temporary server-side storage supports shared listings and private message persistence.

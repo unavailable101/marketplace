@@ -1,0 +1,5 @@
+node_modules/
+.next/
+.marketplace-data/
+*.tsbuildinfo
+.env*
