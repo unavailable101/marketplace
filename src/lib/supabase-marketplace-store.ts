@@ -5,11 +5,13 @@ import { cookies } from "next/headers";
 import { createClient } from "../../utils/supabase/server";
 import {
   InvalidInput,
+  limitBody,
+  listingBodyLimit,
   listingIdPattern,
   listingPhotoBucket,
-  photoTypes,
-  type ListingPhoto,
-} from "../../supabase/functions/_shared/marketplace-input";
+  messageBodyLimit,
+  photoFile,
+} from "@/lib/api-validation";
 import { listingResults, type ListingFilters } from "./listing-query";
 import type { Listing } from "./types";
 
@@ -66,15 +68,19 @@ export async function getListing(id: string): Promise<Listing | null> {
   return data;
 }
 
-async function write<T>(body: FormData | { listing_id: string; buyer_email: string; message: string }) {
+async function write<T>(body: Blob, contentType: string, signal: AbortSignal) {
   const db = await client();
-  const { data, error } = await db.functions.invoke<T>("marketplace-write", { body });
+  const { data, error } = await db.functions.invoke<T>("marketplace-write", {
+    body,
+    headers: { "Content-Type": contentType },
+    signal,
+  });
   if (error instanceof FunctionsHttpError) {
     const response: Response = error.context;
-    if (response.status === 404) {
+    if ([400, 404, 413, 415].includes(response.status)) {
       const result = await response.json().catch(() => null);
-      if (result?.error === "Listing not found.") {
-        throw new InvalidInput("Listing not found.", 404);
+      if (typeof result?.error === "string") {
+        throw new InvalidInput(result.error, response.status);
       }
     }
     throw new Error(`Supabase marketplace-write failed (${response.status}).`);
@@ -83,23 +89,18 @@ async function write<T>(body: FormData | { listing_id: string; buyer_email: stri
   return data;
 }
 
-type ListingInput = Omit<Listing, "id" | "created_at" | "updated_at" | "image_url">;
-
-export async function createListing(input: ListingInput, photo: ListingPhoto) {
-  const form = new FormData();
-  for (const [name, value] of Object.entries(input)) {
-    form.set(name, String(value));
+export async function createListing(request: Request) {
+  const contentType = request.headers.get("content-type") ?? "";
+  if (contentType.split(";", 1)[0].trim().toLowerCase() !== "multipart/form-data") {
+    throw new InvalidInput("Send the listing as a multipart form.");
   }
-  const type = photoTypes[photo.extension];
-  form.set("photo", new Blob([photo.bytes], { type }), `listing.${photo.extension}`);
-  return write<Listing>(form);
+  const body = await limitBody(request, listingBodyLimit).blob();
+  return write<Listing>(body, contentType, request.signal);
 }
 
 export async function getPhoto(name: string) {
-  const [id, extension, ...extra] = name.split(".");
-  if (!listingIdPattern.test(id) || extra.length || !Object.hasOwn(photoTypes, extension)) {
-    return null;
-  }
+  const file = photoFile(name);
+  if (!file) return null;
 
   const db = await client();
   const { data } = db.storage.from(listingPhotoBucket).getPublicUrl(name);
@@ -113,10 +114,11 @@ export async function getPhoto(name: string) {
   }
   return {
     data: Buffer.from(await response.arrayBuffer()),
-    type: photoTypes[extension as keyof typeof photoTypes],
+    type: file.type,
   };
 }
 
-export async function saveMessage(listing: Listing, buyer_email: string, message: string) {
-  return write<{ id: string }>({ listing_id: listing.id, buyer_email, message });
+export async function saveMessage(request: Request) {
+  const body = await limitBody(request, messageBodyLimit).blob();
+  return write<{ id: string }>(body, "application/json", request.signal);
 }

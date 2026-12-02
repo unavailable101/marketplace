@@ -2,21 +2,18 @@
 
 The marketplace defaults to local filesystem storage. Supabase mode uses the project's publishable key to read listing data and invoke a guest write function. The function validates submissions and uses credentials injected by Supabase to write listings, photos, and private buyer messages. Email delivery is a future step.
 
-## 1. Create a development project
+## 1. Connect your Supabase project
 
-1. In the Supabase dashboard, create a project in your organization, choose a region near your Next.js host, and save the database password in your password manager.
-2. Open **Connect** and copy the project URL and publishable key into `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Those are the only Supabase credentials the Next.js app needs. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
-3. Enable the Data API for the project and include `public` in its exposed schemas. The migration controls which roles can access the marketplace tables. [Securing the Data API](https://supabase.com/docs/guides/api/securing-your-api)
+1. Open **Connect** for your project and copy its URL and publishable key into `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Those are the only Supabase credentials the Next.js app needs. [Supabase API keys](https://supabase.com/docs/guides/getting-started/api-keys)
+2. Enable the Data API and include `public` in its exposed schemas. The integration uses the project's existing `listings` and `messages` tables and the `listing-images` bucket. [Securing the Data API](https://supabase.com/docs/guides/api/securing-your-api)
 
-## 2. Create the tables
+## 2. Check table permissions
 
-Apply the [guest marketplace migration](../supabase/migrations/20261202151212_marketplace_guest_backend.sql) and the [listing reads migration](../supabase/migrations/20261202153612_marketplace_public_listing_reads.sql) in order. If you already created `listings` and `messages`, review their definitions and policies first. The first migration prepares the tables and revokes direct client access. The second grants read access to the public listing columns, including the seller address already displayed on item pages. Both preserve existing rows. A Supabase CLI push records the migrations in project history. [Database migrations](https://supabase.com/docs/guides/deployment/database-migrations)
+Enable row-level security on both tables. Allow `anon` and `authenticated` to read public listing columns. Before enabling guest writes, remove direct write access to `listings` and direct access to `messages` from `PUBLIC`, `anon`, and `authenticated`. The `marketplace-write` Edge Function uses the service role to read listings and insert listings and messages. [Data API security](https://supabase.com/docs/guides/api/securing-your-api)
 
-Guest database writes go through the `marketplace-write` Edge Function. The `messages` table stays private and guest roles have no direct write access to either marketplace table. Both listing timestamps are set at creation. [Data API security](https://supabase.com/docs/guides/api/securing-your-api)
+## 3. Check photo storage
 
-## 3. Create photo storage
-
-The migration creates a public `listing-images` bucket with a **5 MiB (5,242,880 bytes)** limit and `image/jpeg`, `image/png`, and `image/webp` allowed. For an existing bucket, verify these settings in **Storage** because the migration preserves its configuration. The bucket-specific policy keeps Storage API uploads, replacements, and deletions on the server. Anyone with a public photo URL can view it. [Creating buckets](https://supabase.com/docs/guides/storage/buckets/creating-buckets) · [Public bucket access](https://supabase.com/docs/guides/storage/buckets/fundamentals)
+In **Storage**, verify that `listing-images` is public with a **5 MiB (5,242,880 bytes)** limit and `image/jpeg`, `image/png`, and `image/webp` allowed. Allow photo uploads, replacements, and deletions through the Edge Function's service role. Anyone with a public photo URL can view it. [Creating buckets](https://supabase.com/docs/guides/storage/buckets/creating-buckets) · [Public bucket access](https://supabase.com/docs/guides/storage/buckets/fundamentals)
 
 ## 4. Deploy the guest write function
 
@@ -26,7 +23,7 @@ From the repository root, deploy [marketplace-write](../supabase/functions/marke
 supabase functions deploy marketplace-write --remote=<project-ref> --use-api
 ```
 
-The function accepts project publishable keys and validates both multipart listing submissions and JSON message submissions. Supabase injects the admin credential into the function runtime. The [function configuration](../supabase/config.toml) allows guest calls without a user session, while the function's auth wrapper checks the project key. [Edge Function auth](https://supabase.com/docs/guides/functions/auth) · [Default function credentials](https://supabase.com/docs/guides/functions/secrets)
+The function accepts project publishable keys and validates multipart listings and JSON messages forwarded by Next.js or submitted directly. The filesystem backend uses the same input rules when it handles a local submission. Supabase injects the admin credential into the function runtime. The [function configuration](../supabase/config.toml) allows guest calls without a user session, while the function's auth wrapper checks the project key. [Edge Function auth](https://supabase.com/docs/guides/functions/auth) · [Default function credentials](https://supabase.com/docs/guides/functions/secrets)
 
 With the two `NEXT_PUBLIC_` variables set, run `MARKETPLACE_BACKEND=supabase npm run dev` for one session. Leave `MARKETPLACE_BACKEND` unset for local mode, or set it in your hosting environment to enable Supabase there. Each backend has its own records and photos.
 
@@ -36,9 +33,9 @@ The [Supabase store](../src/lib/supabase-marketplace-store.ts) uses the existing
 | --- | --- |
 | `browseListings(filters, category)` | Read the catalog in batches using the listing ID and reuse the local filters and sort. Pickup locations come from the full catalog so filters remain selectable even with zero matches. The home page, category pages, and listings API share this logic. |
 | `getListing(id)` | Validate the UUID, query the primary key with `.maybeSingle()`, and return the listing or `null`. Propagate database failures separately so a service outage does not appear as a missing item. |
-| `createListing(input, photo)` | The function verifies fields and the photo signature, uploads the photo under a new listing UUID, and saves the listing with its public photo URL. Return the saved row with HTTP 201. |
-| `getPhoto(name)` | New items render their stored public URL directly. For existing `/api/photos/<uuid>.<ext>` links, retain the route and serve or redirect validated names to their migrated objects. |
-| `saveMessage(listing, buyer_email, message)` | The function looks up the recipient by listing ID and saves the inquiry. Return only `{ id }` with HTTP 201. |
+| `createListing(request)` | The function verifies fields and the photo signature, uploads the photo under a new listing UUID, and saves the listing with its public photo URL. Return the saved row with HTTP 201. |
+| `getPhoto(name)` | Supabase items render their stored public URL. The photo API can also serve a validated filename from the active backend. |
+| `saveMessage(request)` | The function looks up the recipient by listing ID and saves the inquiry. Return only `{ id }` with HTTP 201. |
 
 Storage upload and row insertion are separate operations. On a confirmed insert failure, remove the newly uploaded object. If the insert response times out, look up the generated UUID before cleanup. A committed row must keep its photo. If the outcome still cannot be determined, retain the object for reconciliation.
 
@@ -60,7 +57,7 @@ For this small test, use **Supabase Free + a free Gmail sender account**. You ca
 
 ### Planned changes to the codebase
 
-- **Store.** Add a migration for delivery state on each message. Mark imported inquiries as `skipped` and explicitly set new submissions to `pending`. Permit the server role to update delivery fields. Preserve the inquiry even when Gmail is unavailable.
+- **Store.** Add delivery state to each message and explicitly set new submissions to `pending`. Permit the server role to update delivery fields. Preserve the inquiry even when Gmail is unavailable.
 - **Sender.** Add a server-only helper at `src/lib/seller-email.ts`. For the SMTP path use Nodemailer with `smtp.gmail.com`, port 465, TLS, and the app password. Send plain text from the configured Gmail address to the listing's stored seller email. Set Reply-To to the validated buyer address. Include the item title and inquiry. [Nodemailer Gmail guide](https://nodemailer.com/usage/using-gmail/)
 - **Guest API.** In `src/app/api/messages/route.ts`, validate the buyer email as a single mailbox, look up the seller, rate-limit guest submissions, and save the message before attempting delivery. Use one submission UUID per inquiry to deduplicate repeat requests. Claim a pending row atomically before sending, then record the outcome. Mark confirmed acceptance as `accepted`; mark definite rejection as `failed`. If the connection drops after submission or the process stops during a send, flag it for review before retrying because SMTP may already have accepted it.
 - **Buyer confirmation.** The form in `src/app/item/[id]/message-form.tsx` should reuse the submission UUID when retrying and confirm that the message was saved. For the test, the operator can review failed sends and retry confirmed failures after fixing the cause.
@@ -69,9 +66,9 @@ For this small test, use **Supabase Free + a free Gmail sender account**. You ca
 
 Publish a listing using a seller inbox you control. From a guest browser, submit an inquiry using a different buyer email. Confirm one row in Supabase, open the actual email in the seller inbox (check spam too), and click **Reply** to verify the draft addresses the buyer. Then simulate an invalid sender credential and verify the message is still saved and the delivery failure is recorded.
 
-## 6. Move existing data and verify the switch
+## 6. Verify Supabase mode
 
-For an empty development marketplace, start with empty tables and publish a test item. To keep existing data, briefly pause submissions and back up `MARKETPLACE_DATA_DIR` (default `.marketplace-data/`). Import listings before messages. Upload each listing’s photo, replace its local image URL, and preserve UUIDs and timestamps so bookmarks, detail links, and message relationships continue to work. Include rows from [seed.ts](../src/lib/seed.ts) if messages reference sample listings. Their bundled images can keep their existing `/images/…` URLs. Compare imported row counts and open sample photos before enabling writes on the new backend.
+Publish a test item in Supabase mode. Use `MARKETPLACE_BACKEND=local` to return to your filesystem listings.
 
 | Guest acceptance check | Evidence to look for |
 | --- | --- |
@@ -80,5 +77,3 @@ For an empty development marketplace, start with empty tables and publish a test
 | Open the item URL directly and refresh. | The correct photo, price, description, location, and seller email load. A nonexistent listing returns 404. |
 | Use **Message Seller** from a guest browser. | The form confirms the message was saved. **Table Editor → messages** shows the correct listing ID, buyer email, seller email, and text. |
 | Check message privacy with a publishable key. | A direct Data API request with that key cannot retrieve message rows. The browser’s network requests and client bundle contain no secret key. |
-
-If verification fails before accepting live writes, switch the selector back to `local` and restart. If Supabase has already accepted new submissions, pause writes and reconcile those listings, photos, and messages before reverting.

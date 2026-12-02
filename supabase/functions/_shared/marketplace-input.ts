@@ -16,10 +16,16 @@ export const slugify = (value: string) =>
 
 export const listingIdPattern = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 export const listingPhotoBucket = "listing-images";
-export const maxPhotoSize = 5 * 1024 * 1024;
+const maxPhotoSize = 5 * 1024 * 1024;
 export const photoTypes = { jpg: "image/jpeg", png: "image/png", webp: "image/webp" };
 
-export type ListingPhoto = {
+export const listingBodyLimit = {
+  bytes: maxPhotoSize + 65536,
+  message: "Choose a photo under 5 MB.",
+};
+export const messageBodyLimit = { bytes: 65536, message: "Message is too large." };
+
+type ListingPhoto = {
   bytes: Uint8Array<ArrayBuffer>;
   extension: keyof typeof photoTypes;
 };
@@ -28,6 +34,32 @@ export class InvalidInput extends Error {
   constructor(message: string, readonly status = 400) {
     super(message);
   }
+}
+
+export function photoFile(name: string) {
+  const [id, extension, ...extra] = name.split(".");
+  if (!listingIdPattern.test(id) || extra.length || !Object.hasOwn(photoTypes, extension)) {
+    return null;
+  }
+  return { id, extension, type: photoTypes[extension as keyof typeof photoTypes] };
+}
+
+export function limitBody(request: Request, limit: { bytes: number; message: string }) {
+  if (Number(request.headers.get("content-length")) > limit.bytes) {
+    throw new InvalidInput(limit.message, 413);
+  }
+
+  let bytes = 0;
+  const stream = request.body?.pipeThrough(
+    new TransformStream<Uint8Array, Uint8Array>({
+      transform(chunk, controller) {
+        bytes += chunk.byteLength;
+        if (bytes > limit.bytes) throw new InvalidInput(limit.message, 413);
+        controller.enqueue(chunk);
+      },
+    }),
+  );
+  return new Response(stream, { headers: request.headers });
 }
 
 function required(value: unknown, label: string, max: number) {
@@ -61,7 +93,7 @@ async function photoInput(value: FormDataEntryValue | null): Promise<ListingPhot
     throw new InvalidInput("Choose a listing photo.");
   }
   if (value.size > maxPhotoSize) {
-    throw new InvalidInput("Choose a photo under 5 MB.", 413);
+    throw new InvalidInput(listingBodyLimit.message, 413);
   }
   const bytes = new Uint8Array(await value.arrayBuffer());
   const matches = (signature: number[], offset = 0) =>
@@ -74,11 +106,8 @@ async function photoInput(value: FormDataEntryValue | null): Promise<ListingPhot
   throw new InvalidInput("Choose a JPEG, PNG, or WebP photo.");
 }
 
-export async function readListingRequest(request: Pick<Request, "headers" | "formData">) {
-  if (Number(request.headers.get("content-length")) > maxPhotoSize + 65536) {
-    throw new InvalidInput("Choose a photo under 5 MB.", 413);
-  }
-  const form = await request.formData().catch((error: unknown) => {
+export async function readListingRequest(request: Request) {
+  const form = await limitBody(request, listingBodyLimit).formData().catch((error: unknown) => {
     if (error instanceof InvalidInput) throw error;
     throw new InvalidInput("Send the listing as a multipart form.");
   });
@@ -103,8 +132,8 @@ export async function readListingRequest(request: Pick<Request, "headers" | "for
   return { input, photo: await photoInput(form.get("photo")) };
 }
 
-export async function readMessageRequest(request: Pick<Request, "json">) {
-  const data = await request.json().catch((error: unknown) => {
+export async function readMessageRequest(request: Request) {
+  const data = await limitBody(request, messageBodyLimit).json().catch((error: unknown) => {
     if (error instanceof InvalidInput) throw error;
     throw new InvalidInput("Send a valid message.");
   });

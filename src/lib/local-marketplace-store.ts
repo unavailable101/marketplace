@@ -1,4 +1,11 @@
 import { listingResults, type ListingFilters } from "./listing-query";
+import {
+  InvalidInput,
+  listingIdPattern,
+  photoFile,
+  readListingRequest,
+  readMessageRequest,
+} from "@/lib/api-validation";
 import { randomUUID } from "node:crypto";
 import {
   mkdir,
@@ -17,7 +24,6 @@ const root =
   path.join(process.cwd(), ".marketplace-data");
 const listings = path.join(root, "listings");
 const messages = path.join(root, "messages");
-const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
 
 function missing(error: unknown) {
   return (error as NodeJS.ErrnoException)?.code === "ENOENT";
@@ -26,7 +32,7 @@ function missing(error: unknown) {
 export async function getListing(id: string): Promise<Listing | null> {
   const example = seed.find((row) => row.id === id);
   if (example) return example;
-  if (!uuid.test(id)) return null;
+  if (!listingIdPattern.test(id)) return null;
   try {
     return JSON.parse(
       await readFile(path.join(listings, id, "listing.json"), "utf8"),
@@ -45,7 +51,7 @@ async function readListings() {
     if (!missing(error)) throw error;
   }
   const rows = await Promise.all(
-    ids.filter((id) => uuid.test(id)).map(getListing),
+    ids.filter((id) => listingIdPattern.test(id)).map(getListing),
   );
   return [...rows.filter((row): row is Listing => row !== null), ...seed];
 }
@@ -57,15 +63,8 @@ export async function browseListings(
   return listingResults(await readListings(), filters, category);
 }
 
-type ListingInput = Omit<
-  Listing,
-  "id" | "created_at" | "updated_at" | "image_url"
->;
-
-export async function createListing(
-  input: ListingInput,
-  photo: { extension: string; bytes: Uint8Array },
-) {
+export async function createListing(request: Request) {
+  const { input, photo } = await readListingRequest(request);
   const id = randomUUID();
   const now = new Date().toISOString();
   const row: Listing = {
@@ -92,30 +91,22 @@ export async function createListing(
 }
 
 export async function getPhoto(name: string) {
-  const [id, extension, ...extra] = name.split(".");
-  if (
-    !uuid.test(id) ||
-    extra.length ||
-    !["jpg", "png", "webp"].includes(extension)
-  )
-    return null;
+  const file = photoFile(name);
+  if (!file) return null;
   try {
-    const data = await readFile(path.join(listings, id, "photo." + extension));
-    return {
-      data,
-      type: extension === "jpg" ? "image/jpeg" : "image/" + extension,
-    };
+    const data = await readFile(path.join(listings, file.id, "photo." + file.extension));
+    return { data, type: file.type };
   } catch (error) {
     if (missing(error)) return null;
     throw error;
   }
 }
 
-export async function saveMessage(
-  listing: Listing,
-  buyer_email: string,
-  message: string,
-) {
+export async function saveMessage(request: Request) {
+  const { listing_id, buyer_email, message } = await readMessageRequest(request);
+  const listing = await getListing(listing_id);
+  if (!listing) throw new InvalidInput("Listing not found.", 404);
+
   await mkdir(messages, { recursive: true });
   const id = randomUUID();
   const record: BuyerMessage = {

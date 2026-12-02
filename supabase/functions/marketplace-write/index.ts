@@ -5,33 +5,13 @@ import {
   InvalidInput,
   listingIdPattern,
   listingPhotoBucket,
-  maxPhotoSize,
   photoTypes,
   readListingRequest,
   readMessageRequest,
 } from "../_shared/marketplace-input.ts";
 
-function limitBody(request: Request, limit: number, errorMessage: string) {
-  if (Number(request.headers.get("content-length")) > limit) {
-    throw new InvalidInput(errorMessage, 413);
-  }
-
-  let bytes = 0;
-  const stream = request.body?.pipeThrough(
-    new TransformStream<Uint8Array, Uint8Array>({
-      transform(chunk, controller) {
-        bytes += chunk.byteLength;
-        if (bytes > limit) throw new InvalidInput(errorMessage, 413);
-        controller.enqueue(chunk);
-      },
-    }),
-  );
-  return new Response(stream, { headers: request.headers });
-}
-
 async function publish(request: Request, db: SupabaseClient) {
-  const body = limitBody(request, maxPhotoSize + 65536, "Choose a photo under 5 MB.");
-  const { input, photo } = await readListingRequest(body);
+  const { input, photo } = await readListingRequest(request);
   const id = crypto.randomUUID();
   const now = new Date().toISOString();
   const name = `${id}.${photo.extension}`;
@@ -64,8 +44,7 @@ async function publish(request: Request, db: SupabaseClient) {
 }
 
 async function saveMessage(request: Request, db: SupabaseClient) {
-  const body = limitBody(request, 65536, "Message is too large.");
-  const { listing_id, buyer_email, message } = await readMessageRequest(body);
+  const { listing_id, buyer_email, message } = await readMessageRequest(request);
   if (!listingIdPattern.test(listing_id)) throw new InvalidInput("Listing not found.", 404);
   const listing = await db
     .from("listings")

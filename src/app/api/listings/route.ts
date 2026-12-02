@@ -1,6 +1,6 @@
 import { readFilters } from "@/lib/listing-query";
 import { createListing, browseListings } from "@/lib/marketplace-store";
-import { failure, readListingRequest } from "@/lib/api-validation";
+import { failure } from "@/lib/api-validation";
 
 export const dynamic = "force-dynamic";
 
@@ -18,8 +18,7 @@ export async function GET(request: Request) {
 
 export async function POST(request: Request) {
   try {
-    const { input, photo } = await readListingRequest(request);
-    const listing = await createListing(input, photo);
+    const listing = await createListing(request);
     return Response.json(listing, { status: 201 });
   } catch (error) {
     return failure(error);
