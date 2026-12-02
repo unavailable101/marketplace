@@ -1,3 +1,4 @@
+import { filterListings, type ListingFilters } from "./listing-query";
 import { randomUUID } from "node:crypto";
 import {
   mkdir,
@@ -36,7 +37,7 @@ export async function getListing(id: string): Promise<Listing | null> {
   }
 }
 
-export async function listListings() {
+async function readListings() {
   let ids: string[] = [];
   try {
     ids = await readdir(listings);
@@ -46,9 +47,23 @@ export async function listListings() {
   const rows = await Promise.all(
     ids.filter((id) => uuid.test(id)).map(getListing),
   );
-  return [...rows.filter((row): row is Listing => row !== null), ...seed].sort(
-    (a, b) => b.created_at.localeCompare(a.created_at),
-  );
+  return [...rows.filter((row): row is Listing => row !== null), ...seed];
+}
+
+export async function browseListings(
+  filters: ListingFilters,
+  category?: string,
+) {
+  const rows = await readListings();
+  const names = new Map<string, string>();
+  for (const row of rows) {
+    const label = row.location.trim();
+    if (label) names.set(label.toLowerCase(), label);
+  }
+  return {
+    items: filterListings(rows, filters, category),
+    locations: [...names.values()].sort((a, b) => a.localeCompare(b)),
+  };
 }
 
 type ListingInput = Omit<

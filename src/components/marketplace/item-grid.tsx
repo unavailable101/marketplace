@@ -1,8 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useTransition } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { Bookmark, MapPin, SearchX } from "lucide-react";
+import { ListingFilterForm } from "./listing-filters";
+import { browseHref, type ListingFilters } from "@/lib/listing-query";
 import { Sidebar } from "@/components/layout/sidebar";
 import { categories, slugify } from "@/lib/categories";
 import type { Listing } from "@/lib/types";
@@ -15,14 +18,21 @@ const fmt = new Intl.NumberFormat("en-US", {
 export function ItemGrid({
   items,
   category,
-  query = "",
+  filters,
+  locations,
   saved = false,
 }: {
   items: Listing[];
   category?: string;
-  query?: string;
+  filters: ListingFilters;
+  locations: string[];
   saved?: boolean;
 }) {
+  const router = useRouter();
+  const [updating, startTransition] = useTransition();
+  function navigateFilters(href: string) {
+    startTransition(() => router.push(href, { scroll: false }));
+  }
   const [marks, setMarks] = useState<string[]>([]);
   useEffect(() => {
     try {
@@ -41,15 +51,9 @@ export function ItemGrid({
       localStorage.setItem("marketplace-saved", JSON.stringify(next));
     } catch {}
   }
-  const shown = items.filter(
-    (item) =>
-      (!category || category === item.category) &&
-      (!saved || marks.includes(item.id)) &&
-      (!query ||
-        (item.title + " " + item.description)
-          .toLowerCase()
-          .includes(query.toLowerCase())),
-  );
+  const query = filters.q;
+  const path = category ? "/category/" + category : "/";
+  const shown = saved ? items.filter((item) => marks.includes(item.id)) : items;
   const title = saved
     ? "Saved listings"
     : query
@@ -57,7 +61,7 @@ export function ItemGrid({
       : categories.find((v) => slugify(v) === category) || "Today’s picks";
   return (
     <div className="market-shell">
-      <Sidebar category={category} saved={saved} />
+      <Sidebar filters={filters} category={category} saved={saved} />
       <main className="catalog">
         <div className="heading">
           <div>
@@ -70,29 +74,58 @@ export function ItemGrid({
                   : "Discover items for sale in your community."}
             </p>
           </div>
-          <span className="geo">
-            <MapPin size={16} />
-            Palo Alto, CA
-          </span>
+          <ListingFilterForm
+            onNavigate={navigateFilters}
+            filters={filters}
+            locations={locations}
+            path={path}
+            saved={saved}
+          />
         </div>
         <nav className="chips" aria-label="Filter listings">
-          <Link href="/" className={!category && !saved ? "active" : ""}>
+          <Link
+            href={browseHref("/", filters)}
+            className={!category && !saved ? "active" : ""}
+          >
             All items
           </Link>
           {categories.map((c) => (
             <Link
               key={c}
               className={category === slugify(c) ? "active" : ""}
-              href={"/category/" + slugify(c)}
+              href={browseHref("/category/" + slugify(c), filters)}
             >
               {c}
             </Link>
           ))}
-          <Link className={saved ? "active" : ""} href="/?view=saved">
+          <Link
+            className={saved ? "active" : ""}
+            href={browseHref("/", filters, true)}
+          >
             Saved
           </Link>
         </nav>
-        {shown.length ? (
+
+        {updating ? (
+          <div role="status">
+            <span className="sr-only">Updating listings…</span>
+            <div className="item-grid listing-skeleton" aria-hidden="true">
+              {Array.from(
+                { length: Math.min(shown.length || 4, 10) },
+                (_, index) => (
+                  <div key={index}>
+                    <div className="picture" />
+                    <div className="skeleton-caption">
+                      <i />
+                      <i />
+                      <i />
+                    </div>
+                  </div>
+                ),
+              )}
+            </div>
+          </div>
+        ) : shown.length ? (
           <div className="item-grid">
             {shown.map((item, i) => (
               <article key={item.id} className="item">
@@ -136,11 +169,15 @@ export function ItemGrid({
         ) : (
           <div className="empty">
             <SearchX />
-            <h2>{saved ? "No saved listings yet" : "No matching listings"}</h2>
+            <h2>
+              {saved && !marks.length
+                ? "No saved listings yet"
+                : "No matching listings"}
+            </h2>
             <p>
-              {saved
+              {saved && !marks.length
                 ? "Use the bookmark on an item to save it here."
-                : "Try another category or search term."}
+                : "Try another location, price range, category, or search term."}
             </p>
             <Link href="/">Browse all listings</Link>
           </div>

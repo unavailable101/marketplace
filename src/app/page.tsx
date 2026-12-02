@@ -1,17 +1,10 @@
-import { ItemGrid } from "@/components/marketplace/item-grid";
-import { listListings } from "@/lib/marketplace-store";
+import { BrowsePage } from "@/components/marketplace/browse-page";
+import type { BrowseParams } from "@/lib/listing-query";
 export const dynamic = "force-dynamic";
 export default async function Page({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; view?: string }>;
+  searchParams: Promise<BrowseParams>;
 }) {
-  const params = await searchParams;
-  return (
-    <ItemGrid
-      items={await listListings()}
-      query={typeof params.q === "string" ? params.q.trim() : ""}
-      saved={params.view === "saved"}
-    />
-  );
+  return <BrowsePage params={await searchParams} />;
 }

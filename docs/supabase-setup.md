@@ -73,7 +73,7 @@ These are **future implementation steps**. Setting the variables alone will not 
 
 | Existing operation | Supabase implementation |
 | --- | --- |
-| `listListings()` | Read listings ordered by `created_at DESC, id ASC`. Fetch successive ranges through the last page so the Data API response limit cannot truncate “all listings.” Preserve the home page, category routes, keyword search, and existing GET response shape. |
+| `browseListings(filters, category)` | Return `{ items, locations }`. Apply category, case-insensitive exact pickup location, keyword, and inclusive numeric price bounds before paging. Use the allowlisted sort (newest, title A–Z, price ascending or descending), then newest timestamp and ID to break ties. Fetch distinct locations across the entire catalog so filters remain selectable even with zero matches. The home page, category pages, and listings API share this store operation. Keep the GET response as an array. |
 | `getListing(id)` | Validate the UUID, query the primary key with `.maybeSingle()`, and return the listing or `null`. Propagate database failures separately so a service outage does not appear as a missing item. |
 | `createListing(input, photo)` | Keep the existing multipart validation for fields, category slug, size, and image signature. Generate a listing UUID, upload its photo as `<uuid>.<verified-extension>` with the matching MIME type and `upsert: false`, then insert the listing with that UUID and the public asset URL in `image_url`. Return the saved row with HTTP 201. |
 | `getPhoto(name)` | New items render their stored public URL directly. For existing `/api/photos/<uuid>.<ext>` links, retain the route and serve or redirect validated names to their migrated objects. |

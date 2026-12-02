@@ -398,3 +398,126 @@ textarea:focus-visible {
     transition: none !important;
   }
 }
+
+.heading {
+  position: relative;
+}
+.filter-disclosure {
+  flex: none;
+}
+.filter-disclosure summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: white;
+  font-size: 14px;
+  font-weight: 550;
+  cursor: pointer;
+  list-style: none;
+}
+.filter-disclosure summary::-webkit-details-marker {
+  display: none;
+}
+.filter-disclosure summary:hover,
+.filter-disclosure[open] summary {
+  border-color: #909cab;
+}
+.filter-disclosure summary:focus-visible {
+  outline: 3px solid #196cdd;
+  outline-offset: 3px;
+}
+.filter-disclosure summary span {
+  color: #095bbb;
+  font-variant-numeric: tabular-nums;
+}
+.browse-filters {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 4;
+  width: min(320px, 100%);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+  padding: 20px;
+  border-radius: 14px;
+  background: white;
+  box-shadow: 0 6px 32px rgba(28, 41, 58, 0.18);
+}
+.browse-filters label {
+  display: grid;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 550;
+}
+.browse-filters label:has(select),
+.filter-actions {
+  grid-column: 1/-1;
+}
+.browse-filters :is(select, input:not([type="hidden"])) {
+  min-width: 0;
+  width: 100%;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #bec7d2;
+  border-radius: 8px;
+  background: white;
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 400;
+}
+.filter-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 12px;
+}
+.filter-actions a {
+  margin-right: auto;
+  color: #095bbb;
+  font-size: 13px;
+}
+@media (max-width: 330px) {
+  .filter-disclosure {
+    width: fit-content;
+    margin-top: 10px;
+  }
+}
+
+.listing-skeleton .picture,
+.skeleton-caption i {
+  background: #dfe3e8;
+}
+.skeleton-caption {
+  display: grid;
+  gap: 8px;
+  padding: 14px 2px 4px;
+}
+.skeleton-caption i {
+  display: block;
+  height: 12px;
+  border-radius: 4px;
+  width: 72%;
+}
+.skeleton-caption i:first-child {
+  width: 28%;
+  height: 16px;
+}
+.skeleton-caption i:last-child {
+  width: 46%;
+  height: 10px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .listing-skeleton {
+    animation: listing-pulse 1.6s ease-in-out infinite alternate;
+  }
+  @keyframes listing-pulse {
+    to {
+      opacity: 0.6;
+    }
+  }
+}

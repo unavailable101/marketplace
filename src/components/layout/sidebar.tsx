@@ -14,6 +14,7 @@ import {
   Shapes,
 } from "lucide-react";
 import { categories, slugify } from "@/lib/categories";
+import { browseHref, type ListingFilters } from "@/lib/listing-query";
 const icons = [
   Smartphone,
   Armchair,
@@ -29,19 +30,27 @@ const icons = [
 export function Sidebar({
   category,
   saved,
+  filters,
 }: {
   category?: string;
   saved: boolean;
+  filters: ListingFilters;
 }) {
   return (
     <aside className="sidebar">
       <h2>Marketplace</h2>
       <nav aria-label="Marketplace navigation">
-        <Link href="/" className={!category && !saved ? "selected" : ""}>
+        <Link
+          href={browseHref("/", filters)}
+          className={!category && !saved ? "selected" : ""}
+        >
           <Store />
           Browse all
         </Link>
-        <Link href="/?view=saved" className={saved ? "selected" : ""}>
+        <Link
+          href={browseHref("/", filters, true)}
+          className={saved ? "selected" : ""}
+        >
           <Bookmark />
           Saved listings
         </Link>
@@ -53,7 +62,7 @@ export function Sidebar({
           return (
             <Link
               key={slug}
-              href={"/category/" + slug}
+              href={browseHref("/category/" + slug, filters)}
               className={category === slug ? "selected" : ""}
             >
               <Icon />

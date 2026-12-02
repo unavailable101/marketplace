@@ -1,5 +1,6 @@
+import { readFilters } from "@/lib/listing-query";
 import { categories, slugify } from "@/lib/categories";
-import { createListing, listListings } from "@/lib/marketplace-store";
+import { createListing, browseListings } from "@/lib/marketplace-store";
 import {
   email,
   failure,
@@ -15,19 +16,9 @@ export async function GET(request: Request) {
   try {
     const params = new URL(request.url).searchParams;
     const category = params.get("category")?.trim().toLowerCase();
-    const query = params.get("q")?.trim().toLowerCase();
-    const listings = await listListings();
-    return Response.json(
-      listings.filter(
-        (row) =>
-          (!category || row.category.toLowerCase() === category) &&
-          (!query ||
-            [row.title, row.description, row.category, row.location]
-              .join(" ")
-              .toLowerCase()
-              .includes(query)),
-      ),
-    );
+    const filters = readFilters(Object.fromEntries(params));
+    const { items } = await browseListings(filters, category);
+    return Response.json(items);
   } catch (error) {
     return failure(error);
   }
