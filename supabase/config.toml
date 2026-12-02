@@ -1,0 +1,4 @@
+project_id = "marketplace"
+
+[functions.marketplace-write]
+verify_jwt = false

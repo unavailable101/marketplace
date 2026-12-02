@@ -31,6 +31,22 @@ export function readFilters(params: BrowseParams) {
 
 export type ListingFilters = ReturnType<typeof readFilters>;
 
+export function listingResults(
+  rows: Listing[],
+  filters: ListingFilters,
+  category?: string,
+) {
+  const names = new Map<string, string>();
+  for (const row of rows) {
+    const label = row.location.trim();
+    if (label) names.set(label.toLowerCase(), label);
+  }
+  return {
+    items: filterListings(rows, filters, category),
+    locations: [...names.values()].sort((a, b) => a.localeCompare(b)),
+  };
+}
+
 export function browseHref(
   path: string,
   filters: ListingFilters,

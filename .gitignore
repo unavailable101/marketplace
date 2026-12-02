@@ -3,3 +3,4 @@ node_modules/
 .marketplace-data/
 *.tsbuildinfo
 .env*
+supabase/.temp/
