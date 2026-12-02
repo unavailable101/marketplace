@@ -17,17 +17,31 @@ In **Storage**, verify that `listing-images` is public with a **5 MiB (5,242,880
 
 ## 4. Deploy the guest write function
 
-From the repository root, deploy [marketplace-write](../supabase/functions/marketplace-write/index.ts) using Supabase CLI v3 with access to the development project. [Deploy Edge Functions](https://supabase.com/docs/guides/functions/deploy)
+### Supabase Dashboard
+
+1. Open your project's **Edge Functions** page. Choose **Deploy a new function → Via Editor** and name it `marketplace-write`. To update an existing deployment, open the `marketplace-write` function editor. [Dashboard deployment](https://supabase.com/docs/guides/functions/quickstart-dashboard)
+2. Replace the editor's `index.ts` with the full contents of [marketplace-write.ts](marketplace-write.ts) and deploy. This reference includes the validator from `supabase/functions/_shared/` so the Dashboard can deploy it as a single file.
+3. Open the deployed function's **Details** tab, turn off **Verify JWT with legacy secret**, and save. The function checks the project's publishable key so guests can submit without an Auth session. [Supabase JWT troubleshooting](https://supabase.com/kb/troubleshooting/edge-function-401-error-response)
+
+For future edits, update the [function source](../supabase/functions/marketplace-write/index.ts) and its [shared validator](../supabase/functions/_shared/marketplace-input.ts) as needed. Refresh the single-file reference from those sources before deploying through the Dashboard.
+
+### Supabase CLI
+
+With an authenticated Supabase CLI v3 session, run from the repository root. [Deploy Edge Functions](https://supabase.com/docs/guides/functions/deploy)
 
 ```sh
 supabase functions deploy marketplace-write --remote=<project-ref> --use-api
 ```
 
-The function accepts project publishable keys and validates multipart listings and JSON messages forwarded by Next.js or submitted directly. The filesystem backend uses the same input rules when it handles a local submission. Supabase injects the admin credential into the function runtime. The [function configuration](../supabase/config.toml) allows guest calls without a user session, while the function's auth wrapper checks the project key. [Edge Function auth](https://supabase.com/docs/guides/functions/auth) · [Default function credentials](https://supabase.com/docs/guides/functions/secrets)
+The CLI bundles the shared validator and reads the JWT setting from [supabase/config.toml](../supabase/config.toml). Supabase injects the credential the function uses for database and Storage writes. [Edge Function auth](https://supabase.com/docs/guides/functions/auth) · [Default function credentials](https://supabase.com/docs/guides/functions/secrets)
+
+### Run the app in Supabase mode
 
 With the two `NEXT_PUBLIC_` variables set, run `MARKETPLACE_BACKEND=supabase npm run dev` for one session. Leave `MARKETPLACE_BACKEND` unset for local mode, or set it in your hosting environment to enable Supabase there. Each backend has its own records and photos.
 
 The [Supabase store](../src/lib/supabase-marketplace-store.ts) uses the existing [Supabase server helper](../utils/supabase/server.ts) for listing queries and function calls. Guest browsing and writes require no Supabase Auth session.
+
+If **Publish** reports “temporarily unavailable” and the server logs show `marketplace-write failed (404)`, confirm that `marketplace-write` is **Active** under **Edge Functions** in the project configured in `NEXT_PUBLIC_SUPABASE_URL`.
 
 | Existing operation | Supabase implementation |
 | --- | --- |
@@ -39,7 +53,7 @@ The [Supabase store](../src/lib/supabase-marketplace-store.ts) uses the existing
 
 Storage upload and row insertion are separate operations. On a confirmed insert failure, remove the newly uploaded object. If the insert response times out, look up the generated UUID before cleanup. A committed row must keep its photo. If the outcome still cannot be determined, retain the object for reconciliation.
 
-## 5. Configure real seller emails
+## 5. Planned seller email delivery
 
 For this small test, use **Supabase Free + a free Gmail sender account**. You can run Next.js locally to test real delivery without paying for hosting or buying a domain. The sender account is configured once by the app owner. Buyers and sellers use the marketplace as guests. [Supabase pricing](https://supabase.com/pricing) · [Gmail sending limits](https://support.google.com/mail/answer/22839)
 
