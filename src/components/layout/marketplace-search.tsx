@@ -34,6 +34,15 @@ export function MarketplaceSearch() {
         name="q"
         aria-label="Search Marketplace"
         placeholder="Search Marketplace"
+        onPointerDown={(event) => {
+          event.currentTarget.dataset.pointerFocus = "";
+        }}
+        onPointerCancel={(event) => {
+          delete event.currentTarget.dataset.pointerFocus;
+        }}
+        onBlur={(event) => {
+          delete event.currentTarget.dataset.pointerFocus;
+        }}
       />
     </form>
   );

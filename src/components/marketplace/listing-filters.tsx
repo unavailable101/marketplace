@@ -1,7 +1,8 @@
 "use client";
-import { useEffect, useRef } from "react";
+import { Suspense, use, useEffect, useRef } from "react";
 import { SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   browseHref,
@@ -15,20 +16,13 @@ export function ListingFilterForm({
   locations,
   path,
   saved,
-  onNavigate,
 }: {
   filters: ListingFilters;
-  locations: string[];
+  locations: Promise<string[]>;
   path: string;
   saved: boolean;
-  onNavigate: (href: string) => void;
 }) {
-  const choices = [...locations];
-  const current =
-    choices.find(
-      (value) => value.toLowerCase() === filters.location.toLowerCase(),
-    ) || filters.location;
-  if (current && !choices.includes(current)) choices.push(current);
+  const router = useRouter();
   const resetHref = browseHref(path, readFilters({ q: filters.q }), saved);
   const disclosure = useRef<HTMLDetailsElement>(null);
   function apply(href: string) {
@@ -36,7 +30,7 @@ export function ListingFilterForm({
       disclosure.current.open = false;
       disclosure.current.querySelector("summary")?.focus();
     }
-    onNavigate(href);
+    router.push(href, { scroll: false });
   }
   useEffect(() => {
     function dismiss(event: PointerEvent) {
@@ -114,15 +108,19 @@ export function ListingFilterForm({
       >
         {filters.q && <input type="hidden" name="q" value={filters.q} />}
         {saved && <input type="hidden" name="view" value="saved" />}
-        <label>
-          Pickup location
-          <select name="location" defaultValue={current}>
-            <option value="">All locations</option>
-            {choices.map((name) => (
-              <option key={name}>{name}</option>
-            ))}
-          </select>
-        </label>
+        <Suspense
+          fallback={
+            <label>
+              Pickup location
+              <input type="hidden" name="location" value={filters.location} />
+              <select disabled>
+                <option>{filters.location || "Loading locations…"}</option>
+              </select>
+            </label>
+          }
+        >
+          <LocationField locations={locations} selected={filters.location} />
+        </Suspense>
         <label>
           Min price ($)
           <input
@@ -173,5 +171,31 @@ export function ListingFilterForm({
         </div>
       </form>
     </details>
+  );
+}
+
+function LocationField({
+  locations,
+  selected,
+}: {
+  locations: Promise<string[]>;
+  selected: string;
+}) {
+  const choices = [...use(locations)];
+  const current =
+    choices.find((value) => value.toLowerCase() === selected.toLowerCase()) ||
+    selected;
+  if (current && !choices.includes(current)) choices.push(current);
+
+  return (
+    <label>
+      Pickup location
+      <select name="location" defaultValue={current}>
+        <option value="">All locations</option>
+        {choices.map((name) => (
+          <option key={name}>{name}</option>
+        ))}
+      </select>
+    </label>
   );
 }

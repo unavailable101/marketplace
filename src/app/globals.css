@@ -50,6 +50,9 @@ textarea:focus-visible {
   outline: 3px solid #196cdd;
   outline-offset: 3px;
 }
+.search input[data-pointer-focus]:focus {
+  outline: none;
+}
 ::selection {
   background: #cadeff;
 }
