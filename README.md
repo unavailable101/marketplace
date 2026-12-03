@@ -1,6 +1,6 @@
 # Marketplace
 
-A guest marketplace built with Next.js 15 App Router, React 19, TypeScript, Tailwind CSS, shadcn/ui, and Lucide. The screens follow the wireframes in `docs/`.
+A guest marketplace built with Next.js 15 App Router, React 19, TypeScript, Tailwind CSS, shadcn/ui, and Lucide.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ Open http://localhost:3000. For a production Node server, run `npm run build` fo
 
 The marketplace starts with nine sample listings. Newly published listings, uploaded photos, and buyer messages are stored by the server in `.marketplace-data/`. Set `MARKETPLACE_DATA_DIR` to a writable persistent volume when running on a host. All visitors to that server share the listings. Bookmarks are local to each browser.
 
-The filesystem backend is the default and needs no accounts or external credentials. Supabase mode connects to the project in `NEXT_PUBLIC_SUPABASE_URL` using `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Each backend uses its own data. The [Supabase setup guide](docs/supabase-setup.md) covers project permissions and how to deploy `marketplace-write` from the Dashboard or CLI.
+The filesystem backend is the default and needs no accounts or external credentials. Supabase mode connects to the project in `NEXT_PUBLIC_SUPABASE_URL` using `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`. Each backend uses its own data.
 
 ## Check the guest flow
 
