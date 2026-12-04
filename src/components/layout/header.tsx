@@ -1,14 +1,13 @@
 import { MarketplaceSearch } from "./marketplace-search";
+import Image from "next/image";
 import Link from "next/link";
-import { Store, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 export function Header() {
   return (
     <header className="topbar">
       <Link className="brand" href="/">
-        <span className="brandmark">
-          <Store size={26} />
-        </span>
+        <Image src="/icon.svg" alt="" width={39} height={39} />
         Marketplace
       </Link>
       <MarketplaceSearch />

@@ -137,7 +137,13 @@ export async function readMessageRequest(request: Request) {
     if (error instanceof InvalidInput) throw error;
     throw new InvalidInput("Send a valid message.");
   });
+  const submissionId = data?.submission_id;
+  if (submissionId !== undefined &&
+    (typeof submissionId !== "string" || !listingIdPattern.test(submissionId))) {
+    throw new InvalidInput("Send a valid submission ID.");
+  }
   return {
+    submission_id: typeof submissionId === "string" ? submissionId.toLowerCase() : undefined,
     listing_id: required(data?.listing_id, "listing ID", 255),
     buyer_email: email(data?.buyer_email),
     message: required(data?.message, "message", 5000),

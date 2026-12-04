@@ -21,7 +21,7 @@ Match the existing two-space indentation, double quotes, and semicolons. Use Pas
 
 ## Testing
 
-Run typecheck and a production build before submitting code changes. There is no configured test runner or coverage threshold. Follow the guest flow in `README.md`: publish a listing with a photo, find it through search and filters, open its detail page, and send a buyer message. Use a temporary `MARKETPLACE_DATA_DIR` to isolate test submissions. Confirm the message record appears under its `messages/` directory. Keep local data and environment secrets out of commits.
+Run typecheck and a production build before submitting code changes. There is no configured test runner or coverage threshold. Follow the guest flow in `README.md`: publish a listing with a photo, find it through search and filters, open its detail page, and send a buyer message. Use a test Supabase project to isolate test submissions. Confirm the message record appears in the `messages` table. Keep environment secrets out of commits.
 
 ## Commits and pull requests
 

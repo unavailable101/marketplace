@@ -8,12 +8,11 @@ import {
   limitBody,
   listingBodyLimit,
   listingIdPattern,
-  listingPhotoBucket,
   messageBodyLimit,
-  photoFile,
 } from "@/lib/api-validation";
 import { listingResults, type ListingFilters } from "./listing-query";
 import type { Listing } from "./types";
+import type { EmailDelivery } from "../../supabase/functions/_shared/seller-email";
 
 type ListingRow = Pick<Listing, keyof Listing>;
 
@@ -77,7 +76,7 @@ async function write<T>(body: Blob, contentType: string, signal: AbortSignal) {
   });
   if (error instanceof FunctionsHttpError) {
     const response: Response = error.context;
-    if ([400, 404, 413, 415].includes(response.status)) {
+    if ([400, 404, 409, 413, 415].includes(response.status)) {
       const result = await response.json().catch(() => null);
       if (typeof result?.error === "string") {
         throw new InvalidInput(result.error, response.status);
@@ -98,27 +97,7 @@ export async function createListing(request: Request) {
   return write<Listing>(body, contentType, request.signal);
 }
 
-export async function getPhoto(name: string) {
-  const file = photoFile(name);
-  if (!file) return null;
-
-  const db = await client();
-  const { data } = db.storage.from(listingPhotoBucket).getPublicUrl(name);
-  const response = await fetch(data.publicUrl);
-  if (!response.ok) {
-    const error = await response.json().catch(() => null);
-    if (error?.code === "NoSuchKey" || error?.message === "Object not found") {
-      return null;
-    }
-    throw new Error(`Supabase photo download failed (${response.status}).`);
-  }
-  return {
-    data: Buffer.from(await response.arrayBuffer()),
-    type: file.type,
-  };
-}
-
 export async function saveMessage(request: Request) {
   const body = await limitBody(request, messageBodyLimit).blob();
-  return write<{ id: string }>(body, "application/json", request.signal);
+  return write<{ id: string; email_delivery?: EmailDelivery | null }>(body, "application/json", request.signal);
 }

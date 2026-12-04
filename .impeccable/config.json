@@ -8,6 +8,16 @@
         "value": "geist",
         "createdAt": "2026-11-30T08:13:54.456Z",
         "reason": "User specified Geist in the marketplace layout design decisions."
+      },
+      {
+        "rule": "overused-font",
+        "value": "arial",
+        "files": [
+          "docs/marketplace-write.ts",
+          "supabase/functions/_shared/seller-email.ts"
+        ],
+        "createdAt": "2026-12-03T10:59:27.462Z",
+        "reason": "Codex: Arial is the intentional first font in the transactional HTML email stack. The Dashboard deployment copy uses the same template, and the email must render without a webfont."
       }
     ]
   }
