@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -22,7 +21,6 @@ const currency = new Intl.NumberFormat("en-US", {
 });
 
 export default function CreateItemPage() {
-  const router = useRouter();
   const picker = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
@@ -78,10 +76,15 @@ export default function CreateItemPage() {
         method: "POST",
         body: data,
       });
-      const result = await response.json();
-      if (!response.ok)
-        throw new Error(result.error || "Unable to publish this listing.");
-      router.push("/item/" + result.id + "?published=1");
+      const result = await response.json().catch(() => null);
+      if (!response.ok || typeof result?.id !== "string") {
+        const fallback = response.status === 413
+          ? "The photo upload is too large. Choose smaller photos and try again."
+          : "Unable to publish this listing. Try again.";
+        throw new Error(result?.error || fallback);
+      }
+      // Start a fresh navigation after publishing so browse data is fetched again.
+      window.location.assign("/item/" + result.id + "?published=1");
     } catch (cause) {
       setError(
         cause instanceof Error ? cause.message : "Try publishing again.",

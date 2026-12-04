@@ -75,15 +75,6 @@ textarea:focus-visible {
   letter-spacing: -0.04em;
   font-weight: 730;
 }
-.brandmark {
-  width: 39px;
-  height: 39px;
-  display: grid;
-  place-items: center;
-  background: var(--blue);
-  color: white;
-  border-radius: 12px;
-}
 .search {
   display: flex;
   align-items: center;

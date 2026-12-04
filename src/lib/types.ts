@@ -10,12 +10,3 @@ export interface Listing {
   created_at: string;
   updated_at: string;
 }
-
-export interface BuyerMessage {
-  id: string;
-  listing_id: string;
-  buyer_email: string;
-  seller_email: string;
-  message: string;
-  created_at: string;
-}
