@@ -19,6 +19,9 @@ export default function CreatePage() {
         </span>
         <ChevronRight size={20} />
       </Link>
+      <Link className="sell-category mt-5 inline-block" href="/connect">
+        Connect with Stripe
+      </Link>
     </main>
   );
 }
