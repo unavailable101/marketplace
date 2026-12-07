@@ -62,13 +62,27 @@ export async function openStripeCheckout(item: Listing) {
   if (reserveError) throw new Error("Could not reserve listing.");
 
   const origin = marketplaceOrigin();
+  const photo = URL.canParse(item.image_url) ? new URL(item.image_url) : null;
+  const description = Array.from(item.description.trim());
+  const product: Stripe.Checkout.SessionCreateParams.LineItem.PriceData.ProductData = {
+    name: item.title,
+  };
+  if (description.length) {
+    product.description = description.length > 500
+      ? description.slice(0, 499).join("").trimEnd() + "…"
+      : description.join("");
+  }
+  if (photo?.protocol === "https:" && !photo.username && !photo.password) {
+    product.images = [photo.href];
+  }
+
   const session = await stripe.checkout.sessions.create({
     mode: "payment",
     allowed_payment_method_types: ["card"],
     adaptive_pricing: { enabled: false },
     integration_identifier: "marketplace-buy-now-jkvrypdm",
     line_items: [{
-      price_data: { currency: "usd", product_data: { name: item.title }, unit_amount: amount },
+      price_data: { currency: "usd", product_data: product, unit_amount: amount },
       quantity: 1,
     }],
     payment_intent_data: { application_fee_amount: fee },

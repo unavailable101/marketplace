@@ -1,0 +1,91 @@
+.connect-shell {
+  max-width: 860px;
+}
+
+.connect-status {
+  display: grid;
+  gap: 24px 32px;
+}
+
+.connect-summary {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+
+.connect-status-icon {
+  display: grid;
+  flex: 0 0 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 12px;
+  background: #eef3f9;
+  color: #3e5268;
+}
+
+.connect-status-icon.is-ready {
+  background: #eaf6ee;
+  color: #17613e;
+}
+
+.connect-details {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding-top: 18px;
+  border-top: 1px solid #d7dee6;
+}
+
+.connect-details > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+}
+
+.connect-details dd {
+  min-width: 0;
+}
+
+.connect-actions {
+  position: relative;
+  display: grid;
+  gap: 8px;
+  padding-top: 16px;
+  padding-bottom: 22px;
+  border-top: 1px solid #d7dee6;
+}
+
+.connect-refresh > button {
+  width: 100%;
+}
+
+.connect-actions .connect-refresh > span {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+}
+
+@media (min-width: 640px) {
+  .connect-status {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  }
+  .connect-details {
+    padding-top: 0;
+    padding-left: 24px;
+    border-top: 0;
+    border-left: 1px solid #d7dee6;
+  }
+  .connect-details > div:first-child {
+    display: grid;
+  }
+  .connect-actions {
+    grid-column: 1 / -1;
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .connect-refresh > button {
+    width: auto;
+  }
+}

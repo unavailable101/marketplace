@@ -4,6 +4,8 @@ import { ArrowLeft, CircleAlert, CircleCheck, Clock3, ExternalLink } from "lucid
 import { Button } from "@/components/ui/button";
 import { onboardingCookie, readOnboardingState, readRememberedSeller } from "@/lib/stripe-onboarding";
 import { syncStripeSellerStatus } from "@/lib/stripe-sellers";
+import { StatusRefresh } from "./status-refresh";
+import "./connect.css";
 import "../create/selling.css";
 
 const errors = {
@@ -27,7 +29,7 @@ function sellerMessage(status: SellerStatus) {
   if (status.needsDocuments) {
     return {
       title: "Stripe needs documents from you",
-      detail: "Open your Stripe Dashboard and select this connected account to see which files Stripe needs. After you upload them in Stripe, come back here and refresh your status.",
+      detail: "In your Stripe Dashboard, switch to the sandbox you used for setup and select the account for the listing email below. Open the verification request and upload the requested files in Stripe, then refresh here.",
     };
   }
   if (status.needsAction) {
@@ -45,7 +47,7 @@ function sellerMessage(status: SellerStatus) {
   if (status.underReview) {
     return {
       title: "Stripe is reviewing your information",
-      detail: "You can leave this page while Stripe reviews your account. Check your Stripe Dashboard for updates or come back here and refresh your status.",
+      detail: "No action needed right now. You can leave this page and check back whenever you’re ready.",
     };
   }
   if (status.cardPayments === "active") {
@@ -100,60 +102,65 @@ export default async function ConnectPage({ searchParams }: { searchParams: Sear
   const message = stripeStatus && sellerMessage(stripeStatus);
   const ready = stripeStatus?.cardPayments === "active" && stripeStatus.payouts === "active" &&
     !stripeStatus.needsAction;
-  const StatusIcon = ready ? CircleCheck : stripeStatus?.underReview ? Clock3 : CircleAlert;
+  const reviewing = stripeStatus?.underReview && !stripeStatus.needsAction && !stripeStatus.closed && !ready;
+  const StatusIcon = ready ? CircleCheck : reviewing ? Clock3 : CircleAlert;
+  const checkedAt = stripeStatus ? new Date().toISOString() : undefined;
 
   return (
-    <main className="sell-shell max-w-[560px]">
+    <main className={stripeStatus ? "sell-shell connect-shell" : "sell-shell max-w-[560px]"}>
       <Link className="sell-back" href="/">
         <ArrowLeft size={16} aria-hidden="true" /> Marketplace
       </Link>
-      <h1>Connect with Stripe</h1>
+      <h1>{stripeStatus ? "Stripe payments" : "Connect with Stripe"}</h1>
       {stripeStatus && message ? (
-        <section className="sell-panel grid gap-5" aria-labelledby="stripe-status">
-          <div className="grid gap-2">
-            <h2 id="stripe-status" className="flex items-start gap-2">
-              <StatusIcon size={20} className={ready ? "mt-0.5 shrink-0 text-emerald-700" : "mt-0.5 shrink-0 text-slate-600"} aria-hidden="true" />
-              {message.title}
-            </h2>
-            <p className="text-sm text-slate-600">{message.detail}</p>
+        <section className="sell-panel connect-status" aria-labelledby="stripe-status">
+          <div className="connect-summary">
+            <span className={ready ? "connect-status-icon is-ready" : "connect-status-icon"}>
+              <StatusIcon size={24} aria-hidden="true" />
+            </span>
+            <div className="grid gap-2">
+              <h2 id="stripe-status">{message.title}</h2>
+              <p className="text-sm leading-relaxed text-slate-700">{message.detail}</p>
+              {canReopenSetup && stripeStatus.needsAction && stripeStatus.cardPayments !== "active" && (
+                <a href="/api/stripe/connect" className="w-fit text-sm font-medium text-blue-800 underline underline-offset-4">
+                  Reopen Stripe setup
+                </a>
+              )}
+            </div>
           </div>
-          <dl className="grid gap-2 border-y border-slate-200 py-4 text-sm">
-            <div className="grid grid-cols-[1fr_auto] gap-3">
+          <dl className="connect-details text-sm">
+            <div>
               <dt className="text-slate-600">Listing email</dt>
-              <dd className="min-w-0 max-w-[min(15rem,48vw)] break-all text-right font-medium">{stripeStatus.email}</dd>
+              <dd className="break-all font-medium">{stripeStatus.email}</dd>
             </div>
-            <div className="flex justify-between gap-3">
+            <div>
               <dt className="text-slate-600">Card payments</dt>
-              <dd className="font-medium">{capabilityLabel(stripeStatus.cardPayments)}</dd>
+              <dd className={stripeStatus.cardPayments === "active" ? "font-medium text-emerald-800" : "font-medium"}>
+                {capabilityLabel(stripeStatus.cardPayments)}
+              </dd>
             </div>
-            <div className="flex justify-between gap-3">
+            <div>
               <dt className="text-slate-600">Bank payouts</dt>
-              <dd className="font-medium">{capabilityLabel(stripeStatus.payouts)}</dd>
+              <dd className={stripeStatus.payouts === "active" ? "font-medium text-emerald-800" : "font-medium"}>
+                {capabilityLabel(stripeStatus.payouts)}
+              </dd>
             </div>
           </dl>
-          <div className="flex flex-wrap gap-3">
-            {ready && <Button asChild><Link href="/create/item">Create a listing</Link></Button>}
-            <Button asChild variant={ready ? "outline" : "default"}>
+          <div className="connect-actions">
+            <StatusRefresh checkedAt={checkedAt} />
+            <Button asChild variant="outline">
               <a href="https://dashboard.stripe.com/" target="_blank" rel="noopener noreferrer">
                 Open Stripe Dashboard <ExternalLink aria-hidden="true" />
                 <span className="sr-only"> (opens in a new tab)</span>
               </a>
             </Button>
-            {!ready && <Button asChild variant="outline"><a href="/connect?returned=1">Refresh status</a></Button>}
-          </div>
-          <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm font-medium text-blue-800">
-            {canReopenSetup && stripeStatus.needsAction && stripeStatus.cardPayments !== "active" && (
-              <a href="/api/stripe/connect" className="underline underline-offset-4">Reopen Stripe setup</a>
-            )}
-            {ready && <a href="/connect?returned=1" className="underline underline-offset-4">Refresh status</a>}
-            <Link href="/connect?switch=1" className="underline underline-offset-4">Use a different email</Link>
           </div>
         </section>
       ) : statusUnavailable ? (
         <section className="sell-panel grid gap-4" aria-labelledby="stripe-status">
           <h2 id="stripe-status">We couldn’t refresh your Stripe status</h2>
           <p className="text-sm text-slate-600">Your Stripe account is still linked. Try refreshing again in a moment.</p>
-          <Button asChild className="w-fit"><a href="/connect?returned=1">Refresh status</a></Button>
+          <StatusRefresh variant="default" />
         </section>
       ) : (
         <form className="sell-panel sell-form" action="/api/stripe/connect" method="post">
@@ -168,6 +175,11 @@ export default async function ConnectPage({ searchParams }: { searchParams: Sear
             {params.switch === "1" && <Link href="/connect" className="text-sm font-medium text-blue-800 underline underline-offset-4">Back to status</Link>}
           </div>
         </form>
+      )}
+      {stripeStatus && (
+        <Link href="/connect?switch=1" className="mt-4 inline-block text-sm font-medium text-blue-800 underline underline-offset-4">
+          Use a different email
+        </Link>
       )}
     </main>
   );

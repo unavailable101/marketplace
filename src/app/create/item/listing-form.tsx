@@ -222,10 +222,16 @@ export function ListingForm({ sellerEmail, paymentsEnabled }: {
               type="email"
               name="seller_email"
               autoComplete="email"
+              aria-describedby="seller-email-hint"
               maxLength={255}
               value={fields.seller_email}
               onChange={(e) => change("seller_email", e.target.value)}
             />
+            <small id="seller-email-hint">
+              {sellerEmail && fields.seller_email === sellerEmail
+                ? "Filled from Connect with Stripe. You can change this address."
+                : "For Buy Now, use the email you entered on Connect with Stripe."}
+            </small>
           </label>
           <label>
             Location <small>(optional)</small>
@@ -270,16 +276,16 @@ export function ListingForm({ sellerEmail, paymentsEnabled }: {
         {reviewed && (
           <section className="sell-panel grid gap-4" aria-labelledby="listing-payment">
             <div className="grid gap-2">
-              <h2 id="listing-payment">How buyers can pay</h2>
+              <h2 id="listing-payment">{canShowBuyNow && fee !== null ? "How buyers can pay" : "Publish your listing"}</h2>
               <p className="text-sm text-slate-600">
                 {canShowBuyNow && fee !== null
-                  ? "Buyers can check out on eligible listings when Stripe enables card payments."
+                  ? "This listing email is connected to Stripe. Eligible listings can offer Buy Now while card payments are enabled."
                   : amount === null
                     ? "Buyers can message you about this item. Buy Now requires a price from $0.50 to $999,999.99."
-                    : "Buyers can message you about this item. Buy Now becomes available once Stripe enables card payments for your listing email."}
+                    : "You can publish now and buyers can message you about this item. Stripe setup is optional."}
               </p>
             </div>
-            {amount !== null && fee !== null && (
+            {canShowBuyNow && amount !== null && fee !== null && (
               <dl className="grid gap-2 border-y border-slate-200 py-4 text-sm">
                 <div className="flex justify-between gap-3">
                   <dt>Listing price</dt><dd>{currency.format(amount / 100)}</dd>
@@ -288,11 +294,13 @@ export function ListingForm({ sellerEmail, paymentsEnabled }: {
                   <dt>Marketplace fee ({platformFeePercent}%)</dt><dd>{currency.format(fee / 100)}</dd>
                 </div>
                 <div className="flex justify-between gap-3 font-semibold">
-                  <dt>You receive before Stripe fees</dt><dd>{currency.format((amount - fee) / 100)}</dd>
+                  <dt>Remaining after marketplace fee</dt><dd>{currency.format((amount - fee) / 100)}</dd>
                 </div>
               </dl>
             )}
-            <p className="text-sm text-slate-600">The marketplace fee applies only to sales paid through Buy Now.</p>
+            {canShowBuyNow && fee !== null && (
+              <p className="text-sm text-slate-600">The marketplace fee applies when you sell through Buy Now. Stripe may deduct a separate card processing fee.</p>
+            )}
             {error && <p className="sell-error" role="alert">{error}</p>}
             <div className="flex flex-wrap gap-3">
               <Button type="button" disabled={busy} onClick={publish}>

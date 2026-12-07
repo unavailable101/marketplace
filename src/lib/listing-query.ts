@@ -83,8 +83,6 @@ export function filterListings(
           .includes(query)),
   );
   return matches.sort((a, b) => {
-    const availability = Number(a.status === "sold") - Number(b.status === "sold");
-    if (availability) return availability;
     let order = 0;
     if (filters.sort === "title")
       order = a.title.localeCompare(b.title, "en", { sensitivity: "base" });
