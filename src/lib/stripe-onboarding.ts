@@ -7,6 +7,8 @@ import { findStripeSeller, saveStripeSeller } from "@/lib/stripe-sellers";
 
 export const onboardingCookie = "stripe-onboarding";
 export const onboardingMaxAge = 60 * 60;
+export const rememberedSellerCookie = "marketplace-stripe-seller";
+export const rememberedSellerMaxAge = 7 * 24 * 60 * 60;
 
 export function marketplaceOrigin() {
   const productionHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
@@ -15,16 +17,16 @@ export function marketplaceOrigin() {
   ).origin;
 }
 
-function signState(state: string) {
-  return createHmac("sha256", stripeTestSecret()).update(`marketplace-onboarding:${state}`).digest("hex");
+function signState(state: string, purpose: string) {
+  return createHmac("sha256", stripeTestSecret()).update(`marketplace-${purpose}:${state}`).digest("hex");
 }
 
-export function createOnboardingState(account: string) {
-  const state = `${account}.${Date.now() + onboardingMaxAge * 1000}`;
-  return `${state}.${signState(state)}`;
+function createSellerState(account: string, maxAge: number, purpose: string) {
+  const state = `${account}.${Date.now() + maxAge * 1000}`;
+  return `${state}.${signState(state, purpose)}`;
 }
 
-export function readOnboardingState(value: string | undefined) {
+function readSellerState(value: string | undefined, purpose: string) {
   if (!value) return null;
 
   const [account, expires, signature, extra] = value.split(".");
@@ -32,9 +34,26 @@ export function readOnboardingState(value: string | undefined) {
       !/^\d{13}$/.test(expires ?? "") || Number(expires) <= Date.now() ||
       !/^[a-f0-9]{64}$/.test(signature ?? "")) return null;
 
-  const expected = signState(`${account}.${expires}`);
+  const expected = signState(`${account}.${expires}`, purpose);
   if (!timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(signature, "hex"))) return null;
   return account;
+}
+
+export function createOnboardingState(account: string) {
+  return createSellerState(account, onboardingMaxAge, "onboarding");
+}
+
+export function readOnboardingState(value: string | undefined) {
+  return readSellerState(value, "onboarding");
+}
+
+export function createRememberedSellerState(account: string) {
+  return createSellerState(account, rememberedSellerMaxAge, "seller");
+}
+
+export function readRememberedSeller(values: { get(name: string): { value: string } | undefined }) {
+  return readSellerState(values.get(rememberedSellerCookie)?.value, "seller") ??
+    readOnboardingState(values.get(onboardingCookie)?.value);
 }
 
 export class StripeSellerUnavailable extends Error {}

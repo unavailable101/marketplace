@@ -32,7 +32,7 @@ type Database = {
 };
 
 const listingColumns =
-  "id,title,description,price,category,seller_email,image_url,location,created_at,updated_at";
+  "id,title,description,price,category,seller_email,image_url,location,created_at,updated_at,status";
 const pageSize = 500;
 
 async function client() {

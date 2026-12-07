@@ -3,6 +3,7 @@ export interface Listing {
   title: string;
   description: string;
   price: number;
+  status?: "available" | "sold";
   category: string;
   seller_email: string;
   image_url: string;

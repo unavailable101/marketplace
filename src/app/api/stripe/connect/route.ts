@@ -5,11 +5,14 @@ import { InvalidInput, limitBody } from "@/lib/api-validation";
 import {
   createOnboardingLink,
   createOnboardingState,
+  createRememberedSellerState,
   getOrCreateStripeSeller,
   marketplaceOrigin,
   onboardingCookie,
   onboardingMaxAge,
   readOnboardingState,
+  rememberedSellerCookie,
+  rememberedSellerMaxAge,
   StripeSellerUnavailable,
 } from "@/lib/stripe-onboarding";
 import { findStripeSeller } from "@/lib/stripe-sellers";
@@ -29,12 +32,19 @@ function connectPage(status: string) {
 }
 
 function rememberAccount(response: NextResponse, account: string) {
-  response.cookies.set(onboardingCookie, createOnboardingState(account), {
+  const options = {
     httpOnly: true,
-    sameSite: "lax",
+    sameSite: "lax" as const,
     secure: marketplaceOrigin().startsWith("https:"),
     path: "/",
+  };
+  response.cookies.set(onboardingCookie, createOnboardingState(account), {
+    ...options,
     maxAge: onboardingMaxAge,
+  });
+  response.cookies.set(rememberedSellerCookie, createRememberedSellerState(account), {
+    ...options,
+    maxAge: rememberedSellerMaxAge,
   });
   response.headers.set("Cache-Control", "no-store");
   return response;

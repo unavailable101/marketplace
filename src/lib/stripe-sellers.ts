@@ -1,8 +1,9 @@
 import "server-only";
 
 import { createClient } from "@supabase/supabase-js";
+import { getSellerStripeStatus } from "@/lib/stripe";
 
-function sellers() {
+export function stripeDatabase() {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key?.startsWith("sb_secret_")) {
@@ -11,7 +12,11 @@ function sellers() {
 
   return createClient(url, key, {
     auth: { autoRefreshToken: false, persistSession: false },
-  }).from("sellers");
+  });
+}
+
+function sellers() {
+  return stripeDatabase().from("sellers");
 }
 
 const sellerColumns = "email,stripe_account_id,charges_enabled";
@@ -34,7 +39,17 @@ export async function saveStripeSeller(email: string, account: string) {
   return seller;
 }
 
-export async function setStripeChargesEnabled(account: string, enabled: boolean) {
+async function setStripeChargesEnabled(account: string, enabled: boolean) {
   const { error } = await sellers().update({ charges_enabled: enabled }).eq("stripe_account_id", account);
   if (error) throw new Error("Could not save Stripe payment readiness.");
+}
+
+export async function syncStripeSellerStatus(account: string, stripe?: Parameters<typeof getSellerStripeStatus>[1]) {
+  const seller = await findStripeSeller("stripe_account_id", account);
+  if (!seller) return null;
+
+  const status = await getSellerStripeStatus(account, stripe);
+  const enabled = status.cardPayments === "active";
+  if (enabled !== seller.charges_enabled) await setStripeChargesEnabled(account, enabled);
+  return { email: seller.email, ...status };
 }

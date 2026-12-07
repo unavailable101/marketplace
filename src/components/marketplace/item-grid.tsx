@@ -46,7 +46,12 @@ export function ItemGrid({ items, saved }: { items: Listing[]; saved: boolean })
               />
             </div>
             <div className="item-info">
-              <strong>{fmt.format(item.price)}</strong>
+              <div className="item-price-row">
+                <strong>{fmt.format(item.price)}</strong>
+                <span className={item.status === "sold" ? "item-status sold" : "item-status"}>
+                  {item.status === "sold" ? "Sold" : "Available"}
+                </span>
+              </div>
               <h2>{item.title}</h2>
               <p>
                 <MapPin size={13} />

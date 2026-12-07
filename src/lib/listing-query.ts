@@ -23,6 +23,7 @@ export function readFilters(params: BrowseParams) {
     location: field("location"),
     minPrice: price("minPrice"),
     maxPrice: price("maxPrice"),
+    hideSold: field("hideSold") === "1" ? "1" : "",
     sort: Object.hasOwn(sortLabels, sort)
       ? (sort as keyof typeof sortLabels)
       : ("newest" as const),
@@ -71,6 +72,7 @@ export function filterListings(
   const matches = rows.filter(
     (row) =>
       (!category || row.category === category) &&
+      (!filters.hideSold || row.status !== "sold") &&
       (!location || row.location.trim().toLowerCase() === location) &&
       (!filters.minPrice || row.price >= Number(filters.minPrice)) &&
       (!filters.maxPrice || row.price <= Number(filters.maxPrice)) &&
@@ -81,6 +83,8 @@ export function filterListings(
           .includes(query)),
   );
   return matches.sort((a, b) => {
+    const availability = Number(a.status === "sold") - Number(b.status === "sold");
+    if (availability) return availability;
     let order = 0;
     if (filters.sort === "title")
       order = a.title.localeCompare(b.title, "en", { sensitivity: "base" });

@@ -33,6 +33,32 @@ node --env-file=.env.local scripts/create-webhook.mjs https://YOUR-APP.vercel.ap
 
 The script registers `/api/stripe/webhook` for connected accounts and saves the signing secret in `.env.local`. Copy the value of `STRIPE_WEBHOOK_SECRET` into the Test 4 project's Vercel Production environment variables and redeploy. The deployed app uses the secret to verify notifications from Stripe.
 
+## Test Buy Now
+
+Before testing purchases, apply the purchase reservations migration through Supabase SQL Editor. Verify seller onboarding and configure the Stripe webhook. On an available listing from that seller, choose **Buy Now** and pay on Stripe Checkout with test card `4242 4242 4242 4242`. Use a future expiry and any CVC.
+
+The confirmation page shows payment status from Supabase. After the webhook processes the payment, confirm that the order appears in `orders` and that the listing shows **Sold**. If you abandon Checkout, its reservation is released when you return to the marketplace through Stripe’s back link or when the session expires.
+
+### Verify the seller payment and marketplace fee
+
+In your own Stripe sandbox, open the payment on the connected seller account.
+Compare the amount and application fee with the matching Supabase `public.orders`
+row. Use the seller’s Stripe balance transaction to see processing charges and the
+actual change to their balance. A payout to a bank is a separate Stripe record.
+
+For a dashboard report of confirmed payments, run
+`supabase/migrations/20261207210000_marketplace_payment_transactions.sql` in the
+Supabase Dashboard SQL Editor. Then query the read-only report there:
+
+```sql
+select *
+from marketplace_payments.transactions
+order by confirmed_at desc;
+```
+
+The report shows the seller’s amount before Stripe processing fees. It uses the
+existing orders, so applying it does not require copying or deleting any records.
+
 ## Storage
 
 Supabase stores listings and private buyer messages in the database and listing photos in Storage. Bookmarks are local to each browser.

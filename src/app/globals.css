@@ -464,6 +464,38 @@ textarea:focus-visible {
   font-size: 14px;
   font-weight: 400;
 }
+.browse-filters .hide-sold {
+  display: flex;
+  grid-column: 1/-1;
+  align-items: center;
+  gap: 8px;
+  width: fit-content;
+  min-height: 28px;
+}
+.browse-filters .hide-sold input {
+  width: 16px;
+  height: 16px;
+  accent-color: #095bbb;
+}
+.item-price-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+  justify-content: space-between;
+}
+.item-status {
+  color: #17613e;
+  background: #eaf6ee;
+  border-radius: 6px;
+  padding: 2px 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.item-status.sold {
+  color: #455260;
+  background: #edf0f3;
+}
 .filter-actions {
   display: flex;
   align-items: center;

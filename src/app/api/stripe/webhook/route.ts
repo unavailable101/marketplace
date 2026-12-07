@@ -1,5 +1,6 @@
-import { getSellerStripeStatus, getStripe } from "@/lib/stripe";
-import { findStripeSeller, setStripeChargesEnabled } from "@/lib/stripe-sellers";
+import { getStripe } from "@/lib/stripe";
+import { recordPaidCheckout } from "@/lib/stripe-checkout";
+import { syncStripeSellerStatus } from "@/lib/stripe-sellers";
 
 export const runtime = "nodejs";
 
@@ -26,20 +27,19 @@ export async function POST(request: Request) {
     return new Response("Invalid Stripe signature.", { status: 400 });
   }
 
-  if (event.livemode || event.type !== "account.updated" ||
-      !event.account || event.data.object.id !== event.account) {
-    return Response.json({ received: true });
-  }
+  if (event.livemode || !event.account) return Response.json({ received: true });
 
   try {
-    const seller = await findStripeSeller("stripe_account_id", event.account);
-    if (seller) {
-      const status = await getSellerStripeStatus(event.account, stripe);
-      const enabled = status.cardPayments === "active";
-      if (seller.charges_enabled !== enabled) await setStripeChargesEnabled(event.account, enabled);
+    if (event.type === "checkout.session.completed") {
+      await recordPaidCheckout(event.data.object, event.account);
+      return Response.json({ received: true });
     }
+    if (event.type !== "account.updated" || event.data.object.id !== event.account) {
+      return Response.json({ received: true });
+    }
+    await syncStripeSellerStatus(event.account, stripe);
     return Response.json({ received: true });
   } catch {
-    return new Response("Could not update Stripe seller.", { status: 503 });
+    return new Response("Could not process Stripe event.", { status: 503 });
   }
 }

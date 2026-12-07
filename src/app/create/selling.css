@@ -263,3 +263,9 @@
     animation: none;
   }
 }
+
+@media (max-width: 640px) {
+  .sell-review-preview .sell-media {
+    max-height: 160px;
+  }
+}

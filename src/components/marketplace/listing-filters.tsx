@@ -45,6 +45,7 @@ export function ListingFilterForm({
     filters.location,
     filters.minPrice || filters.maxPrice,
     filters.sort !== "newest",
+    filters.hideSold,
   ].filter(Boolean).length;
   return (
     <details
@@ -154,6 +155,10 @@ export function ListingFilterForm({
               </option>
             ))}
           </select>
+        </label>
+        <label className="hide-sold">
+          <input type="checkbox" name="hideSold" value="1" defaultChecked={filters.hideSold === "1"} />
+          Hide sold items
         </label>
         <div className="filter-actions">
           {resetHref !== browseHref(path, filters, saved) && (

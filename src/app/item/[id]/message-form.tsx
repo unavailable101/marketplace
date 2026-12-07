@@ -13,7 +13,7 @@ const confirmations: Record<EmailDelivery, string> = {
   skipped: "Your message has been saved.",
 };
 
-export default function MessageForm({ listingId }: { listingId: string }) {
+export default function MessageForm({ listingId, secondary = false }: { listingId: string; secondary?: boolean }) {
   const [open, setOpen] = useState(false);
   const [confirmation, setConfirmation] = useState("");
   const [busy, setBusy] = useState(false);
@@ -59,7 +59,7 @@ export default function MessageForm({ listingId }: { listingId: string }) {
     );
   if (!open)
     return (
-      <Button type="button" onClick={() => setOpen(true)}>
+      <Button type="button" variant={secondary ? "outline" : "default"} onClick={() => setOpen(true)}>
         <MessageCircle size={18} /> Message Seller
       </Button>
     );
